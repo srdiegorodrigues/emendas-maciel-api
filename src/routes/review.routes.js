@@ -5,6 +5,8 @@ const router = express.Router();
 const authenticate = require('../middlewares/auth.middleware');
 const authorize = require('../middlewares/rbac.middleware');
 
+const reviewController = require('../controllers/review.controller');
+
 /**
  * Módulo: Avaliações
  *
@@ -21,11 +23,7 @@ const authorize = require('../middlewares/rbac.middleware');
  *  GET    /reviews/product/:productId -> listar avaliações de um produto (público)
  */
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Avaliações. Ver README.' },
-  });
-});
+router.post('/reviews',authenticate,authorize('customer'),reviewController.createReview);
+router.get('/reviews/product/:productId',reviewController.listProductReviews);
 
 module.exports = router;
