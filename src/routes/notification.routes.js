@@ -1,9 +1,10 @@
-'use strict';
+"use strict";
 
-const express = require('express');
+const express = require("express");
 const router = express.Router();
-const authenticate = require('../middlewares/auth.middleware');
-const authorize = require('../middlewares/rbac.middleware');
+const authenticate = require("../middlewares/auth.middleware");
+const NotificationController = require("../controllers/notification.controller");
+const NotificationValidator = require("../validators/notification.validator");
 
 /**
  * Módulo: Notificações
@@ -22,11 +23,16 @@ const authorize = require('../middlewares/rbac.middleware');
  *  PATCH  /notifications/read-all    -> marcar todas como lidas
  */
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Notificações. Ver README.' },
-  });
-});
+router.use(authenticate);
+
+router.get("/", NotificationController.listMyNotifications);
+
+router.patch(
+  "/:id/read",
+  NotificationValidator.validateRead,
+  NotificationController.markAsRead,
+);
+
+router.patch("/read-all", NotificationController.markAllAsRead);
 
 module.exports = router;
