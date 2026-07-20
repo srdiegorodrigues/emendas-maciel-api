@@ -2,8 +2,10 @@
 
 const express = require('express');
 const router = express.Router();
+const storeController = require('../controllers/store.controller');
 const authenticate = require('../middlewares/auth.middleware');
 const authorize = require('../middlewares/rbac.middleware');
+const validate = require('../middlewares/validate.middleware');
 
 /**
  * Módulo: Lojas (Stores)
@@ -23,11 +25,16 @@ const authorize = require('../middlewares/rbac.middleware');
  *  PATCH  /stores/me           -> editar a própria loja (authenticate, authorize('artisan'))
  */
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Lojas (Stores). Ver README.' },
-  });
-});
+// Criar loja
+router.post('/', authenticate, validate, storeController.create);
+
+// Listar lojas
+router.get('/', storeController.list);
+
+// Listar uma loja
+router.get('/:slug', storeController.findBySlug);
+
+// Editar a própria loja
+router.patch('/me', authenticate, authorize('artisan', 'admin'), validate, storeController.update);
 
 module.exports = router;
