@@ -1,5 +1,7 @@
 'use strict';
 
+const slugify = require('slugify');
+
 const storeRepository = require('../repositories/store.repository');
 const userRepository = require('../repositories/user.repository');
 const { UniqueConstraintError } = require('sequelize');
@@ -7,32 +9,36 @@ const ApiError = require('../utils/ApiError');
 
 const storeService = {
   async create(userId, data) {
-
-    const user = await userRepository.findById(userId);
-    if (!user) {
-      throw new ApiError(404, 'Usuário não encontrado');
-    }
-
-    const existingStore = await storeRepository.findByUserId(userId);
-    if (existingStore) {
-      throw new ApiError(409, 'Este usuário já possui uma loja');
-    }
-
     try {
+      const user = await userRepository.findById(userId);
+      if (!user) {
+        throw new ApiError(404, 'Usuário não encontrado');
+      }
 
-        const store = await storeRepository.create({ userId, ...data });
+      const existingStore = await storeRepository.findByUserId(userId);
+      if (existingStore) {
+        throw new ApiError(409, 'Este usuário já possui uma loja');
+      }
 
-        if (user.role === 'customer') {
-            await userRepository.update(user, { role: 'artisan' });
-        }
+      const store = await storeRepository.create({ userId,
+        ...data,
+        slug: slugify(data.name, {
+          lower: true,
+          strict: true,
+          locale: 'pt',
+        }),
+      });
 
-        return store;
+      if (user.role === 'customer') {
+          await userRepository.update(user, { role: 'artisan' });
+      }
+      return store;
         
     } catch (err) {
         if (err instanceof UniqueConstraintError) {
             throw new ApiError(409, 'Este usuário já possui uma loja');
         }
-        
+
         throw err;
     }
   },
