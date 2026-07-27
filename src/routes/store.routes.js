@@ -6,6 +6,7 @@ const storeController = require('../controllers/store.controller');
 const authenticate = require('../middlewares/auth.middleware');
 const authorize = require('../middlewares/rbac.middleware');
 const validate = require('../middlewares/validate.middleware');
+const { createRules, updateRules } = require('../validators/store.validator');
 
 /**
  * Módulo: Lojas (Stores)
@@ -26,7 +27,7 @@ const validate = require('../middlewares/validate.middleware');
  */
 
 // Criar loja
-router.post('/', authenticate, validate, storeController.create);
+router.post('/', authenticate, createRules, validate, storeController.create);
 
 // Listar lojas
 router.get('/', storeController.list);
@@ -35,6 +36,6 @@ router.get('/', storeController.list);
 router.get('/:slug', storeController.findBySlug);
 
 // Editar a própria loja
-router.patch('/me', authenticate, authorize('artisan', 'admin'), validate, storeController.update);
+router.patch('/me', authenticate, authorize('artisan', 'admin'), updateRules, validate, storeController.update);
 
 module.exports = router;
