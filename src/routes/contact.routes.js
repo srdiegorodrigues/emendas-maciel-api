@@ -1,9 +1,13 @@
 'use strict';
 
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const authenticate = require('../middlewares/auth.middleware');
 const authorize = require('../middlewares/rbac.middleware');
+const validate = require('../middlewares/validate.middleware');
+const contactController = require('../controllers/contact.controller');
+const { createRules } = require('../validators/contact.validator');
 
 /**
  * Módulo: Contato
@@ -21,12 +25,16 @@ const authorize = require('../middlewares/rbac.middleware');
  *  GET    /contact               -> listar mensagens (authenticate, authorize('admin'))
  *  PATCH  /contact/:id/status    -> marcar como lida/respondida (authenticate, authorize('admin'))
  */
+// Limite mais restrito nas rotas sensíveis de autenticação (força bruta).
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Contato. Ver README.' },
-  });
-});
+// Criar Contato
+router.post('/', authLimiter, createRules, validate, contactController.create);
+
+// Listar Contatos
+router.get('/', authenticate, authorize('admin'), contactController.list);
+
+// Excluir contato
+router.patch('/:id/status', authenticate, authorize('admin'), contactController.update);
 
 module.exports = router;
