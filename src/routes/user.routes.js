@@ -4,7 +4,9 @@ const express = require('express');
 const router = express.Router();
 const authenticate = require('../middlewares/auth.middleware');
 const authorize = require('../middlewares/rbac.middleware');
-
+const validate = require('../middlewares/validate.middleware');
+const userController = require('../controllers/user.controller');
+const { updateRules } = require('../validators/user.validator')
 /**
  * Módulo: Usuários
  *
@@ -23,11 +25,17 @@ const authorize = require('../middlewares/rbac.middleware');
  *  PATCH  /users/:id/status   -> ativar/desativar usuário (authenticate, authorize('admin'))
  */
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Usuários. Ver README.' },
-  });
-});
+// Lista Usuário
+router.get('/me', authenticate, userController.list);
+
+// Editar o usuário
+router.patch('/me', authenticate, updateRules, validate, userController.update);
+
+
+// Listar todos usuário
+router.get('/', authenticate, authorize('admin'), userController.listAll);
+
+// Editar um usuário (adm)
+router.patch('/:id/status', authenticate, authorize('admin'), updateRules, validate, userController.updateAdmin);
 
 module.exports = router;
