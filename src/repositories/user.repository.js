@@ -23,6 +23,11 @@ const userRepository = {
   update(user, data) {
     return user.update(data);
   },
+
+  findAll() {
+    return User.findAll();
+  },
+
 };
 
 module.exports = userRepository;
