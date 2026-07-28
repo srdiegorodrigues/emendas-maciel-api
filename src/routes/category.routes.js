@@ -4,30 +4,21 @@ const express = require('express');
 const router = express.Router();
 const authenticate = require('../middlewares/auth.middleware');
 const authorize = require('../middlewares/rbac.middleware');
+const validate = require('../middlewares/validate.middleware');
+const categoryController = require('../controllers/category.controller.js');
+const { createRules, updateRules} = require('../validators/category.validator.js');
 
-/**
- * Módulo: Categorias
- *
- * TODO (desenvolvedor júnior): implementar seguindo o padrão do módulo
- * /src/routes/auth.routes.js + /src/controllers/auth.controller.js +
- * /src/services/auth.service.js + /src/repositories/user.repository.js.
- *
- * Consulte o README, seção "Mapa de rotas" e "Regras de negócio por módulo"
- * para a lista completa de endpoints, papéis permitidos e validações.
- *
- * Rotas esperadas neste módulo:
 
- *  GET    /categories          -> listar categorias (público)
- *  POST   /categories          -> criar categoria (authenticate, authorize('admin'))
- *  PATCH  /categories/:id      -> editar categoria (authenticate, authorize('admin'))
- *  DELETE /categories/:id      -> remover categoria (authenticate, authorize('admin'))
- */
+// Criar categoria
+router.post('/', authenticate, authorize('admin'), createRules, validate, categoryController.create);
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Categorias. Ver README.' },
-  });
-});
+// Listar categorias
+router.get('/', categoryController.list);
+
+// Editar uma categoria
+router.patch('/:id', authenticate, authorize('admin'), updateRules, validate, categoryController.update);
+
+// Deletar uma categoria
+router.delete('/:id', authenticate, authorize('admin'), categoryController.delete);
 
 module.exports = router;
