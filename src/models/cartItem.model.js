@@ -1,22 +1,18 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const CartItem = sequelize.define(
-    'CartItem',
+module.exports = (sequelize) => {
+  class CartItem extends Model {}
+
+  CartItem.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      cartId: { type: DataTypes.UUID, allowNull: false, field: 'cart_id' },
-      productId: { type: DataTypes.UUID, allowNull: false, field: 'product_id' },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      cartId: { type: DataTypes.INTEGER, allowNull: false, field: "cart_id" },
+      productId: { type: DataTypes.INTEGER, allowNull: false, field: "product_id" },
       quantity: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
-      unitPriceSnapshot: { type: DataTypes.DECIMAL(10, 2), allowNull: false, field: 'unit_price_snapshot' },
+      unitPrice: { type: DataTypes.DECIMAL(10, 2), allowNull: false, field: "unit_price" }, // snapshot do preço no momento da adição
     },
-    { tableName: 'cart_items', underscored: true },
+    { sequelize, modelName: "CartItem", tableName: "cart_items" }
   );
-
-  CartItem.associate = (models) => {
-    CartItem.belongsTo(models.Cart, { foreignKey: 'cartId', as: 'cart' });
-    CartItem.belongsTo(models.Product, { foreignKey: 'productId', as: 'product' });
-  };
 
   return CartItem;
 };

@@ -1,29 +1,47 @@
-'use strict';
-
-const { verifyAccessToken } = require('../utils/jwt.util');
-const ApiError = require('../utils/ApiError');
+const jwt = require("jsonwebtoken");
+const env = require("../config/env");
+const ApiError = require("../utils/ApiError");
+const catchAsync = require("../utils/catchAsync");
 
 /**
- * Middleware de autenticação. Espera um header:
- *   Authorization: Bearer <access_token>
- *
- * Se válido, popula req.user = { id, role } e chama next().
+ * Exige um access token JWT válido no header Authorization: Bearer <token>.
+ * Popula req.user com { id, role }.
  */
-function authenticate(req, res, next) {
+const authenticate = catchAsync(async (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const [scheme, token] = header.split(" ");
+
+  if (scheme !== "Bearer" || !token) {
+    throw ApiError.unauthorized("Token de acesso ausente.");
+  }
+
   try {
-    const header = req.headers.authorization || '';
-    const [scheme, token] = header.split(' ');
-
-    if (scheme !== 'Bearer' || !token) {
-      throw new ApiError(401, 'Token de acesso não informado');
-    }
-
-    const payload = verifyAccessToken(token);
+    const payload = jwt.verify(token, env.jwt.accessSecret);
     req.user = { id: payload.sub, role: payload.role };
     return next();
   } catch (err) {
-    return next(new ApiError(401, 'Token de acesso inválido ou expirado'));
+    throw ApiError.unauthorized("Token de acesso inválido ou expirado.");
   }
+});
+
+/**
+ * Versão opcional: se houver token válido, popula req.user;
+ * caso contrário, segue como visitante (req.user undefined).
+ * Útil em rotas como o carrinho, que aceitam sessão de visitante.
+ */
+function optionalAuthenticate(req, res, next) {
+  const header = req.headers.authorization || "";
+  const [scheme, token] = header.split(" ");
+
+  if (scheme === "Bearer" && token) {
+    try {
+      const payload = jwt.verify(token, env.jwt.accessSecret);
+      req.user = { id: payload.sub, role: payload.role };
+    } catch (err) {
+      // token inválido: segue como visitante, sem lançar erro
+    }
+  }
+  next();
 }
 
-module.exports = authenticate;
+module.exports = { authenticate, optionalAuthenticate };

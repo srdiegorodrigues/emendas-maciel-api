@@ -1,19 +1,18 @@
-'use strict';
+const { body } = require("express-validator");
 
-const { body } = require('express-validator');
-
-const registerRules = [
-  body('name').trim().notEmpty().withMessage('Nome é obrigatório').isLength({ max: 150 }),
-  body('email').trim().isEmail().withMessage('E-mail inválido').normalizeEmail(),
-  body('password')
-    .isLength({ min: 8 })
-    .withMessage('A senha deve ter no mínimo 8 caracteres'),
-  body('phone').optional().isLength({ max: 20 }),
+const register = [
+  body("name").trim().notEmpty().withMessage("O nome é obrigatório."),
+  body("email").trim().isEmail().withMessage("E-mail inválido."),
+  body("password").isLength({ min: 8 }).withMessage("A senha deve ter ao menos 8 caracteres."),
 ];
 
-const loginRules = [
-  body('email').trim().isEmail().withMessage('E-mail inválido').normalizeEmail(),
-  body('password').notEmpty().withMessage('Senha é obrigatória'),
+const login = [
+  body("email").trim().isEmail().withMessage("E-mail inválido."),
+  body("password").notEmpty().withMessage("A senha é obrigatória."),
 ];
 
-module.exports = { registerRules, loginRules };
+const refreshToken = [
+  body("refreshToken").notEmpty().withMessage("refreshToken é obrigatório."),
+];
+
+module.exports = { register, login, refreshToken };

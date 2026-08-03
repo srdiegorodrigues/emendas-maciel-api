@@ -1,44 +1,66 @@
-'use strict';
+const multer = require("multer");
+const { upload, MAX_FILES } = require("../config/multer");
+const { uploadPostCover: uploadPostCoverMulter } = require("../config/multerPosts");
+const { uploadStoreLogo: uploadStoreLogoMulter, uploadStoreBanner: uploadStoreBannerMulter } = require("../config/multerStores");
+const ApiError = require("../utils/ApiError");
 
-const multer = require('multer');
-const path = require('path');
-const { v4: uuidv4 } = require('uuid');
-const env = require('../config/env');
-const ApiError = require('../utils/ApiError');
+/**
+ * Wraps o handler do Multer para converter seus erros proprietários
+ * (MulterError) no formato ApiError padronizado da API, antes de
+ * chegar ao middleware de erro central.
+ *
+ * Uso nas rotas:
+ *   router.post("/:id/images", authenticate, authorize(...), uploadImages, controller.uploadImages)
+ */
+function uploadImages(req, res, next) {
+  const handler = upload.array("images", MAX_FILES);
 
-const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  handler(req, res, (err) => {
+    if (!err) return next();
 
-function makeStorage(subfolder) {
-  return multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, path.join(process.cwd(), env.upload.dir, subfolder));
-    },
-    filename: (req, file, cb) => {
-      const ext = path.extname(file.originalname).toLowerCase();
-      cb(null, `${uuidv4()}${ext}`);
-    },
+    if (err instanceof multer.MulterError) {
+      switch (err.code) {
+        case "LIMIT_FILE_SIZE":
+          return next(new ApiError(400, "FILE_TOO_LARGE", "Arquivo muito grande. Tamanho máximo: 5 MB."));
+        case "LIMIT_FILE_COUNT":
+          return next(new ApiError(400, "TOO_MANY_FILES", `Envie no máximo ${MAX_FILES} imagens por vez.`));
+        case "LIMIT_UNEXPECTED_FILE":
+          return next(new ApiError(400, "UNEXPECTED_FIELD", "Campo de arquivo inesperado. Use o campo 'images'."));
+        default:
+          return next(new ApiError(400, "UPLOAD_ERROR", err.message));
+      }
+    }
+
+    // ApiError lançado pelo fileFilter (tipo inválido) ou qualquer outro erro
+    return next(err);
   });
 }
 
-function fileFilter(req, file, cb) {
-  if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
-    return cb(new ApiError(400, 'Tipo de arquivo não permitido. Envie JPEG, PNG ou WebP.'));
-  }
-  return cb(null, true);
+function singleFileHandler(multerInstance, fieldName, unexpectedFieldMessage) {
+  return function (req, res, next) {
+    const handler = multerInstance.single(fieldName);
+
+    handler(req, res, (err) => {
+      if (!err) return next();
+
+      if (err instanceof multer.MulterError) {
+        switch (err.code) {
+          case "LIMIT_FILE_SIZE":
+            return next(new ApiError(400, "FILE_TOO_LARGE", "Arquivo muito grande. Tamanho máximo: 5 MB."));
+          case "LIMIT_UNEXPECTED_FILE":
+            return next(new ApiError(400, "UNEXPECTED_FIELD", unexpectedFieldMessage));
+          default:
+            return next(new ApiError(400, "UPLOAD_ERROR", err.message));
+        }
+      }
+
+      return next(err);
+    });
+  };
 }
 
-function createUploader(subfolder) {
-  return multer({
-    storage: makeStorage(subfolder),
-    fileFilter,
-    limits: { fileSize: env.upload.maxFileSizeMb * 1024 * 1024 },
-  });
-}
+const uploadPostCover = singleFileHandler(uploadPostCoverMulter, "cover", "Campo de arquivo inesperado. Use o campo 'cover'.");
+const uploadStoreLogo = singleFileHandler(uploadStoreLogoMulter, "logo", "Campo de arquivo inesperado. Use o campo 'logo'.");
+const uploadStoreBanner = singleFileHandler(uploadStoreBannerMulter, "banner", "Campo de arquivo inesperado. Use o campo 'banner'.");
 
-// Exemplos prontos de uso:
-//   uploadProductImage.single('image')  -> src/routes/product.routes.js
-//   uploadPostCover.single('cover')     -> src/routes/post.routes.js
-module.exports = {
-  uploadProductImage: createUploader('products'),
-  uploadPostCover: createUploader('posts'),
-};
+module.exports = { uploadImages, uploadPostCover, uploadStoreLogo, uploadStoreBanner };

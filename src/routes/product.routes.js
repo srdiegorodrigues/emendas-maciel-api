@@ -1,35 +1,57 @@
-'use strict';
+const { Router } = require("express");
+const productController = require("../controllers/product.controller");
+const { authenticate } = require("../middlewares/auth.middleware");
+const authorize = require("../middlewares/role.middleware");
+const { uploadImages } = require("../middlewares/upload.middleware");
+const { body } = require("express-validator");
+const validate = require("../middlewares/validate.middleware");
 
-const express = require('express');
-const router = express.Router();
-const authenticate = require('../middlewares/auth.middleware');
-const authorize = require('../middlewares/rbac.middleware');
+const router = Router();
 
-/**
- * Módulo: Produtos
- *
- * TODO (desenvolvedor júnior): implementar seguindo o padrão do módulo
- * /src/routes/auth.routes.js + /src/controllers/auth.controller.js +
- * /src/services/auth.service.js + /src/repositories/user.repository.js.
- *
- * Consulte o README, seção "Mapa de rotas" e "Regras de negócio por módulo"
- * para a lista completa de endpoints, papéis permitidos e validações.
- *
- * Rotas esperadas neste módulo:
+// ---------- Catálogo (público) ----------
+router.get("/", productController.list);
+router.get("/:slug", productController.getBySlug);
 
- *  GET    /products                 -> listar/buscar produtos publicados (público, com filtros)
- *  GET    /products/:slug           -> detalhe de um produto (público)
- *  POST   /products                 -> criar produto (authenticate, authorize('artisan'))
- *  PATCH  /products/:id             -> editar produto (authenticate, authorize('artisan'), dono)
- *  DELETE /products/:id             -> remover produto (authenticate, authorize('artisan'), dono)
- *  POST   /products/:id/images      -> upload de imagem (uploadProductImage.single('image'))
- */
+// ---------- CRUD de produto ----------
+router.post("/", authenticate, authorize("artisan", "admin"), productController.create);
+router.put("/:id", authenticate, authorize("artisan", "admin"), productController.update);
+router.delete("/:id", authenticate, authorize("artisan", "admin"), productController.remove);
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Produtos. Ver README.' },
-  });
-});
+// ---------- Imagens do produto ----------
+// POST   /products/:id/images          → envia 1 a 10 imagens (multipart/form-data, campo "images")
+// DELETE /products/:id/images/:imageId → remove uma imagem específica
+// PATCH  /products/:id/images/reorder  → reordena as imagens ({ orderedIds: [3, 1, 2] })
+// PATCH  /products/:id/images/:imageId/primary → define a imagem primária
+
+router.post(
+  "/:id/images",
+  authenticate,
+  authorize("artisan", "admin"),
+  uploadImages,       // Multer: lê os arquivos e salva em uploads/products/:id/
+  productController.uploadImages
+);
+
+router.delete(
+  "/:id/images/:imageId",
+  authenticate,
+  authorize("artisan", "admin"),
+  productController.deleteImage
+);
+
+router.patch(
+  "/:id/images/reorder",
+  authenticate,
+  authorize("artisan", "admin"),
+  [body("orderedIds").isArray({ min: 1 }).withMessage("orderedIds deve ser um array com ao menos 1 item.")],
+  validate,
+  productController.reorderImages
+);
+
+router.patch(
+  "/:id/images/:imageId/primary",
+  authenticate,
+  authorize("artisan", "admin"),
+  productController.setPrimaryImage
+);
 
 module.exports = router;

@@ -1,32 +1,23 @@
-'use strict';
+const { Router } = require("express");
+const { body } = require("express-validator");
+const contactController = require("../controllers/contact.controller");
+const { authenticate } = require("../middlewares/auth.middleware");
+const authorize = require("../middlewares/role.middleware");
+const validate = require("../middlewares/validate.middleware");
+const { contactLimiter } = require("../config/rateLimiter");
 
-const express = require('express');
-const router = express.Router();
-const authenticate = require('../middlewares/auth.middleware');
-const authorize = require('../middlewares/rbac.middleware');
+const router = Router();
 
-/**
- * Módulo: Contato
- *
- * TODO (desenvolvedor júnior): implementar seguindo o padrão do módulo
- * /src/routes/auth.routes.js + /src/controllers/auth.controller.js +
- * /src/services/auth.service.js + /src/repositories/user.repository.js.
- *
- * Consulte o README, seção "Mapa de rotas" e "Regras de negócio por módulo"
- * para a lista completa de endpoints, papéis permitidos e validações.
- *
- * Rotas esperadas neste módulo:
+const sendValidators = [
+  body("name").trim().notEmpty().withMessage("O nome é obrigatório."),
+  body("email").trim().isEmail().withMessage("E-mail inválido."),
+  body("subject").trim().notEmpty().withMessage("O assunto é obrigatório."),
+  body("message").trim().notEmpty().withMessage("A mensagem é obrigatória."),
+];
 
- *  POST   /contact              -> enviar mensagem de contato (público, rate limit rígido)
- *  GET    /contact               -> listar mensagens (authenticate, authorize('admin'))
- *  PATCH  /contact/:id/status    -> marcar como lida/respondida (authenticate, authorize('admin'))
- */
+router.post("/", contactLimiter, sendValidators, validate, contactController.send);
 
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Contato. Ver README.' },
-  });
-});
+router.get("/messages", authenticate, authorize("admin"), contactController.listMessages);
+router.patch("/messages/:id/status", authenticate, authorize("admin"), contactController.updateStatus);
 
 module.exports = router;

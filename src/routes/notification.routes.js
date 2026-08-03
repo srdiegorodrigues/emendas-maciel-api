@@ -1,32 +1,15 @@
-'use strict';
+const { Router } = require("express");
+const notificationController = require("../controllers/notification.controller");
+const { authenticate } = require("../middlewares/auth.middleware");
+const authorize = require("../middlewares/role.middleware");
 
-const express = require('express');
-const router = express.Router();
-const authenticate = require('../middlewares/auth.middleware');
-const authorize = require('../middlewares/rbac.middleware');
+const router = Router();
 
-/**
- * Módulo: Notificações
- *
- * TODO (desenvolvedor júnior): implementar seguindo o padrão do módulo
- * /src/routes/auth.routes.js + /src/controllers/auth.controller.js +
- * /src/services/auth.service.js + /src/repositories/user.repository.js.
- *
- * Consulte o README, seção "Mapa de rotas" e "Regras de negócio por módulo"
- * para a lista completa de endpoints, papéis permitidos e validações.
- *
- * Rotas esperadas neste módulo:
+router.use(authenticate);
+router.use(authorize("artisan", "admin")); // somente donos de loja e admin recebem notificações
 
- *  GET    /notifications             -> listar notificações do usuário autenticado
- *  PATCH  /notifications/:id/read    -> marcar como lida
- *  PATCH  /notifications/read-all    -> marcar todas como lidas
- */
-
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Notificações. Ver README.' },
-  });
-});
+router.get("/", notificationController.list);
+router.patch("/read-all", notificationController.markAllAsRead);
+router.patch("/:id/read", notificationController.markAsRead);
 
 module.exports = router;

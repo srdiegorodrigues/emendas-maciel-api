@@ -1,27 +1,26 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const RefreshToken = sequelize.define(
-    'RefreshToken',
+module.exports = (sequelize) => {
+  class RefreshToken extends Model {}
+
+  RefreshToken.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      userId: { type: DataTypes.UUID, allowNull: false, field: 'user_id' },
-      tokenHash: { type: DataTypes.STRING(255), allowNull: false, unique: true, field: 'token_hash' },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      userId: { type: DataTypes.INTEGER, allowNull: false, field: "user_id" },
+      tokenHash: { type: DataTypes.STRING(255), allowNull: false, field: "token_hash" },
+      expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" },
       revoked: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
-      replacedByTokenHash: { type: DataTypes.STRING(255), allowNull: true, field: 'replaced_by_token_hash' },
-      userAgent: { type: DataTypes.STRING(255), allowNull: true, field: 'user_agent' },
-      ipAddress: { type: DataTypes.STRING(45), allowNull: true, field: 'ip_address' },
-      expiresAt: { type: DataTypes.DATE, allowNull: false, field: 'expires_at' },
+      ipAddress: { type: DataTypes.STRING(45), allowNull: true, field: "ip_address" },
+      userAgent: { type: DataTypes.STRING(255), allowNull: true, field: "user_agent" },
     },
     {
-      tableName: 'refresh_tokens',
-      underscored: true,
-    },
+      sequelize,
+      modelName: "RefreshToken",
+      tableName: "refresh_tokens",
+      timestamps: true,
+      updatedAt: false,
+    }
   );
-
-  RefreshToken.associate = (models) => {
-    RefreshToken.belongsTo(models.User, { foreignKey: 'userId', as: 'user' });
-  };
 
   return RefreshToken;
 };

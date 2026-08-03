@@ -1,35 +1,41 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const Store = sequelize.define(
-    'Store',
+module.exports = (sequelize) => {
+  class Store extends Model {}
+
+  Store.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      userId: { type: DataTypes.UUID, allowNull: false, unique: true, field: 'user_id' },
-      name: { type: DataTypes.STRING(150), allowNull: false },
-      slug: { type: DataTypes.STRING(170), allowNull: false, unique: true },
+      id:          { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      userId:      { type: DataTypes.INTEGER, allowNull: false, field: "user_id" },
+      name:        { type: DataTypes.STRING(120), allowNull: false },
+      slug:        { type: DataTypes.STRING(140), allowNull: false, unique: true },
       description: { type: DataTypes.TEXT, allowNull: true },
-      logoUrl: { type: DataTypes.STRING(255), allowNull: true, field: 'logo_url' },
-      addressStreet: { type: DataTypes.STRING(200), allowNull: true, field: 'address_street' },
-      addressNumber: { type: DataTypes.STRING(20), allowNull: true, field: 'address_number' },
-      addressComplement: { type: DataTypes.STRING(100), allowNull: true, field: 'address_complement' },
-      addressNeighborhood: { type: DataTypes.STRING(100), allowNull: true, field: 'address_neighborhood' },
-      addressCity: { type: DataTypes.STRING(100), allowNull: true, field: 'address_city' },
-      addressState: { type: DataTypes.STRING(2), allowNull: true, field: 'address_state' },
-      addressZipCode: { type: DataTypes.STRING(9), allowNull: true, field: 'address_zip_code' },
-      isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'is_active' },
+      phone:       { type: DataTypes.STRING(20), allowNull: true },
+      mobilePhone: { type: DataTypes.STRING(20), allowNull: true, field: "mobile_phone" },
+      logoUrl:     { type: DataTypes.STRING(255), allowNull: true, field: "logo_url" },
+      bannerUrl:   { type: DataTypes.STRING(255), allowNull: true, field: "banner_url" },
+      isActive:    { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: "is_active" },
+      // endereço da loja (equivalente ao Laravel)
+      postalCode:   { type: DataTypes.STRING(20), allowNull: true, field: "postal_code" },
+      street:       { type: DataTypes.STRING(100), allowNull: true },
+      houseNumber:  { type: DataTypes.STRING(20), allowNull: true, field: "house_number" },
+      complement:   { type: DataTypes.STRING(100), allowNull: true },
+      neighborhood: { type: DataTypes.STRING(100), allowNull: true },
+      city:         { type: DataTypes.STRING(100), allowNull: true },
+      state:        { type: DataTypes.STRING(2), allowNull: true },
+      country:      { type: DataTypes.STRING(60), allowNull: true, defaultValue: "Brasil" },
+      // distrito/segmento — usados pelo front-end "Produtores Ouro Preto"
+      // para localizar e classificar a loja (ex.: "São Bartolomeu" / "artesanato")
+      district:     { type: DataTypes.STRING(100), allowNull: true },
+      segment:      { type: DataTypes.STRING(40), allowNull: true },
     },
     {
-      tableName: 'stores',
-      underscored: true,
+      sequelize,
+      modelName: "Store",
+      tableName: "stores",
       paranoid: true,
-    },
+    }
   );
-
-  Store.associate = (models) => {
-    Store.belongsTo(models.User, { foreignKey: 'userId', as: 'owner' });
-    Store.hasMany(models.Product, { foreignKey: 'storeId', as: 'products' });
-  };
 
   return Store;
 };

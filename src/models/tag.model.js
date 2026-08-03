@@ -1,24 +1,15 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const Tag = sequelize.define(
-    'Tag',
+module.exports = (sequelize) => {
+  class Tag extends Model {}
+  Tag.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
       name: { type: DataTypes.STRING(60), allowNull: false, unique: true },
       slug: { type: DataTypes.STRING(80), allowNull: false, unique: true },
     },
-    { tableName: 'tags', underscored: true },
+    { sequelize, modelName: "Tag", tableName: "tags", timestamps: false }
   );
-
-  Tag.associate = (models) => {
-    Tag.belongsToMany(models.Post, {
-      through: models.PostTag,
-      foreignKey: 'tagId',
-      otherKey: 'postId',
-      as: 'posts',
-    });
-  };
 
   return Tag;
 };

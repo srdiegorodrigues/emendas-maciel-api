@@ -1,34 +1,24 @@
-'use strict';
+const { Router } = require("express");
+const postController = require("../controllers/post.controller");
+const { authenticate } = require("../middlewares/auth.middleware");
+const authorize = require("../middlewares/role.middleware");
+const { uploadPostCover } = require("../middlewares/upload.middleware");
 
-const express = require('express');
-const router = express.Router();
-const authenticate = require('../middlewares/auth.middleware');
-const authorize = require('../middlewares/rbac.middleware');
+const router = Router();
 
-/**
- * Módulo: Blog
- *
- * TODO (desenvolvedor júnior): implementar seguindo o padrão do módulo
- * /src/routes/auth.routes.js + /src/controllers/auth.controller.js +
- * /src/services/auth.service.js + /src/repositories/user.repository.js.
- *
- * Consulte o README, seção "Mapa de rotas" e "Regras de negócio por módulo"
- * para a lista completa de endpoints, papéis permitidos e validações.
- *
- * Rotas esperadas neste módulo:
+router.get("/", postController.list);
+router.get("/:slug", postController.getBySlug);
 
- *  GET    /posts                -> listar posts publicados (público)
- *  GET    /posts/:slug          -> detalhe de um post (público)
- *  POST   /posts                -> criar post (authenticate, authorize('admin'))
- *  PATCH  /posts/:id            -> editar post (authenticate, authorize('admin'))
- *  DELETE /posts/:id            -> remover post (authenticate, authorize('admin'))
- */
-
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Blog. Ver README.' },
-  });
-});
+router.post("/", authenticate, authorize("admin", "artisan"), postController.create);
+router.put("/:id", authenticate, authorize("admin", "artisan"), postController.update);
+router.post(
+  "/:id/cover",
+  authenticate,
+  authorize("admin", "artisan"),
+  uploadPostCover, // Multer: lê o arquivo e salva em uploads/posts/:id/
+  postController.uploadCover
+);
+router.patch("/:id/publish", authenticate, authorize("admin"), postController.publish);
+router.delete("/:id", authenticate, authorize("admin"), postController.remove);
 
 module.exports = router;

@@ -1,24 +1,25 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const ProductImage = sequelize.define(
-    'ProductImage',
+module.exports = (sequelize) => {
+  class ProductImage extends Model {}
+
+  ProductImage.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      productId: { type: DataTypes.UUID, allowNull: false, field: 'product_id' },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      productId: { type: DataTypes.INTEGER, allowNull: false, field: "product_id" },
       url: { type: DataTypes.STRING(255), allowNull: false },
-      isMain: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: 'is_main' },
+      altText: { type: DataTypes.STRING(160), allowNull: true, field: "alt_text" },
       position: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+      isPrimary: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: "is_primary" },
     },
     {
-      tableName: 'product_images',
-      underscored: true,
-    },
+      sequelize,
+      modelName: "ProductImage",
+      tableName: "product_images",
+      timestamps: true,
+      updatedAt: false,
+    }
   );
-
-  ProductImage.associate = (models) => {
-    ProductImage.belongsTo(models.Product, { foreignKey: 'productId', as: 'product' });
-  };
 
   return ProductImage;
 };

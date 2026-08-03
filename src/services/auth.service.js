@@ -1,107 +1,108 @@
-'use strict';
+const bcrypt = require("bcrypt");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const env = require("../config/env");
+const ApiError = require("../utils/ApiError");
+const userRepository = require("../repositories/user.repository");
+const { RefreshToken } = require("../models");
 
-const userRepository = require('../repositories/user.repository');
-const refreshTokenRepository = require('../repositories/refreshToken.repository');
-const { hashPassword, comparePassword, hashToken, generateRawToken } = require('../utils/hash.util');
-const { signAccessToken, signRefreshToken, verifyRefreshToken } = require('../utils/jwt.util');
-const ApiError = require('../utils/ApiError');
+const SALT_ROUNDS = 12;
 
-/**
- * Camada de regra de negócio. Os controllers chamam estes métodos e
- * NUNCA falam diretamente com os models/repositories.
- */
+function signAccessToken(user) {
+  return jwt.sign({ sub: user.id, role: user.role }, env.jwt.accessSecret, {
+    expiresIn: env.jwt.accessExpiresIn,
+  });
+}
+
+function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+async function issueRefreshToken(user, meta = {}) {
+  const rawToken = crypto.randomBytes(64).toString("hex");
+  const expiresAt = new Date(Date.now() + parseExpiry(env.jwt.refreshExpiresIn));
+
+  await RefreshToken.create({
+    userId: user.id,
+    tokenHash: hashToken(rawToken),
+    expiresAt,
+    ipAddress: meta.ip,
+    userAgent: meta.userAgent,
+  });
+
+  return rawToken;
+}
+
+function parseExpiry(value) {
+  // Suporta formatos simples como "7d", "15m", "1h"
+  const match = /^(\d+)([smhd])$/.exec(value);
+  if (!match) return 7 * 24 * 60 * 60 * 1000;
+  const amount = Number(match[1]);
+  const unitMs = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000 }[match[2]];
+  return amount * unitMs;
+}
+
 const authService = {
-  async register({ name, email, password, phone }) {
+  async register({ name, email, password }) {
     const existing = await userRepository.findByEmail(email);
     if (existing) {
-      throw new ApiError(409, 'Já existe uma conta com este e-mail');
+      throw ApiError.conflict("Já existe um usuário cadastrado com este e-mail.");
     }
 
-    const passwordHash = await hashPassword(password);
+    const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
     const user = await userRepository.create({
       name,
       email,
-      phone,
       passwordHash,
-      role: 'customer', // cadastro público sempre entra como customer.
-      // Promoção para "artisan" acontece em POST /stores (ver README).
+      role: "customer", // papel padrão; promoção a artisan ocorre via POST /stores
     });
 
     return user;
   },
 
-  async login({ email, password }, meta = {}) {
-    const user = await userRepository.findByEmail(email, { withPassword: true });
+  async login({ email, password }, meta) {
+    const user = await userRepository.findByEmail(email);
+    if (!user) {
+      throw ApiError.unauthorized("E-mail ou senha inválidos.");
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.passwordHash);
+    if (!passwordMatches) {
+      throw ApiError.unauthorized("E-mail ou senha inválidos.");
+    }
+
+    const accessToken = signAccessToken(user);
+    const refreshToken = await issueRefreshToken(user, meta);
+
+    return { user, accessToken, refreshToken };
+  },
+
+  async refresh(rawToken, meta) {
+    const tokenHash = hashToken(rawToken);
+    const stored = await RefreshToken.findOne({ where: { tokenHash, revoked: false } });
+
+    if (!stored || stored.expiresAt < new Date()) {
+      throw ApiError.unauthorized("Refresh token inválido ou expirado.");
+    }
+
+    // Rotação: revoga o token atual e emite um novo
+    stored.revoked = true;
+    await stored.save();
+
+    const user = await userRepository.findById(stored.userId);
     if (!user || !user.isActive) {
-      throw new ApiError(401, 'E-mail ou senha inválidos');
+      throw ApiError.unauthorized("Usuário inválido.");
     }
 
-    const validPassword = await comparePassword(password, user.passwordHash);
-    if (!validPassword) {
-      throw new ApiError(401, 'E-mail ou senha inválidos');
-    }
+    const accessToken = signAccessToken(user);
+    const newRefreshToken = await issueRefreshToken(user, meta);
 
-    return this._issueTokens(user, meta);
+    return { accessToken, refreshToken: newRefreshToken };
   },
 
-  async refresh(rawRefreshToken, meta = {}) {
-    if (!rawRefreshToken) {
-      throw new ApiError(401, 'Refresh token não informado');
-    }
-
-    let payload;
-    try {
-      payload = verifyRefreshToken(rawRefreshToken);
-    } catch (err) {
-      throw new ApiError(401, 'Refresh token inválido ou expirado');
-    }
-
-    const tokenHash = hashToken(rawRefreshToken);
-    const storedToken = await refreshTokenRepository.findByTokenHash(tokenHash);
-
-    if (!storedToken || storedToken.revoked) {
-      // Reuso de um token já revogado é sinal de possível roubo de token.
-      throw new ApiError(401, 'Refresh token inválido ou já utilizado');
-    }
-
-    const user = await userRepository.findById(payload.sub);
-    if (!user || !user.isActive) {
-      throw new ApiError(401, 'Usuário não encontrado ou inativo');
-    }
-
-    // Rotação: revoga o token antigo e emite um novo par de tokens.
-    const newTokens = await this._issueTokens(user, meta);
-    await refreshTokenRepository.revoke(storedToken, hashToken(newTokens.refreshToken));
-
-    return newTokens;
-  },
-
-  async logout(rawRefreshToken) {
-    if (!rawRefreshToken) return;
-    const tokenHash = hashToken(rawRefreshToken);
-    const storedToken = await refreshTokenRepository.findByTokenHash(tokenHash);
-    if (storedToken) {
-      await refreshTokenRepository.revoke(storedToken);
-    }
-  },
-
-  async _issueTokens(user, meta) {
-    const accessToken = signAccessToken({ sub: user.id, role: user.role });
-    const refreshToken = signRefreshToken({ sub: user.id });
-
-    await refreshTokenRepository.create({
-      userId: user.id,
-      tokenHash: hashToken(refreshToken),
-      userAgent: meta.userAgent || null,
-      ipAddress: meta.ipAddress || null,
-      expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 dias
-    });
-
-    return {
-      accessToken,
-      refreshToken,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
-    };
+  async logout(rawToken) {
+    const tokenHash = hashToken(rawToken);
+    await RefreshToken.update({ revoked: true }, { where: { tokenHash } });
   },
 };
 

@@ -1,22 +1,15 @@
-'use strict';
-
-const winston = require('winston');
-const env = require('../config/env');
+const winston = require("winston");
 
 const logger = winston.createLogger({
-  level: env.logLevel,
+  level: process.env.NODE_ENV === "production" ? "info" : "debug",
   format: winston.format.combine(
     winston.format.timestamp(),
     winston.format.errors({ stack: true }),
-    winston.format.json(),
+    winston.format.printf(({ timestamp, level, message, stack }) => {
+      return `${timestamp} [${level.toUpperCase()}] ${stack || message}`;
+    })
   ),
-  transports: [
-    new winston.transports.Console({
-      format: winston.format.combine(winston.format.colorize(), winston.format.simple()),
-    }),
-    new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
-    new winston.transports.File({ filename: 'logs/combined.log' }),
-  ],
+  transports: [new winston.transports.Console()],
 });
 
 module.exports = logger;

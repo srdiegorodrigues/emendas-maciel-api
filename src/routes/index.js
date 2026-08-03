@@ -1,35 +1,33 @@
-'use strict';
+const { Router } = require("express");
 
-const express = require('express');
-const router = express.Router();
+const authRoutes         = require("./auth.routes");
+const userRoutes         = require("./user.routes");
+const storeRoutes        = require("./store.routes");
+const productRoutes      = require("./product.routes");
+const categoryRoutes     = require("./category.routes");
+const cartRoutes         = require("./cart.routes");
+const orderRoutes        = require("./order.routes");
+const notificationRoutes = require("./notification.routes");
+const postRoutes         = require("./post.routes");
+const contactRoutes      = require("./contact.routes");
+const districtRoutes     = require("./district.routes");
 
-const authRoutes = require('./auth.routes');
-const userRoutes = require('./user.routes');
-const storeRoutes = require('./store.routes');
-const categoryRoutes = require('./category.routes');
-const productRoutes = require('./product.routes');
-const cartRoutes = require('./cart.routes');
-const orderRoutes = require('./order.routes');
-const reviewRoutes = require('./review.routes');
-const postRoutes = require('./post.routes');
-const contactRoutes = require('./contact.routes');
-const notificationRoutes = require('./notification.routes');
+const router = Router();
 
-// Módulo de referência, 100% implementado:
-router.use('/auth', authRoutes);
+router.get("/health", (req, res) =>
+  res.json({ success: true, data: { status: "ok" } })
+);
 
-// Módulos "TODO" — estrutura pronta, lógica a ser implementada pelos devs
-// juniores seguindo o padrão do módulo /auth. Ver README, seção
-// "Roteiro de implementação".
-router.use('/users', userRoutes);
-router.use('/stores', storeRoutes);
-router.use('/categories', categoryRoutes);
-router.use('/products', productRoutes);
-router.use('/cart', cartRoutes);
-router.use('/orders', orderRoutes);
-router.use('/reviews', reviewRoutes);
-router.use('/posts', postRoutes);
-router.use('/contact', contactRoutes);
-router.use('/notifications', notificationRoutes);
+router.use("/auth",          authRoutes);
+router.use("/users",         userRoutes);
+router.use("/stores",        storeRoutes);
+router.use("/products",      productRoutes);
+router.use("/categories",    categoryRoutes);
+router.use("/cart",          cartRoutes);
+router.use("/orders",        orderRoutes);
+router.use("/notifications", notificationRoutes);
+router.use("/posts",         postRoutes);
+router.use("/contact",       contactRoutes);
+router.use("/districts",     districtRoutes);
 
 module.exports = router;

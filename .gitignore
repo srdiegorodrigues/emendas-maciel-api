@@ -10,3 +10,6 @@ coverage/
 .DS_Store
 logs/*
 !logs/.gitkeep
+README.md 
+tutoria-versionamento-github.md 
+json-postman/

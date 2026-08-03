@@ -1,31 +1,27 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const Post = sequelize.define(
-    'Post',
+module.exports = (sequelize) => {
+  class Post extends Model {}
+
+  Post.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      authorId: { type: DataTypes.UUID, allowNull: false, field: 'author_id' },
-      title: { type: DataTypes.STRING(200), allowNull: false },
-      slug: { type: DataTypes.STRING(220), allowNull: false, unique: true },
-      excerpt: { type: DataTypes.STRING(300), allowNull: true },
-      content: { type: DataTypes.TEXT('long'), allowNull: false },
-      coverImageUrl: { type: DataTypes.STRING(255), allowNull: true, field: 'cover_image_url' },
-      status: { type: DataTypes.ENUM('draft', 'published'), allowNull: false, defaultValue: 'draft' },
-      publishedAt: { type: DataTypes.DATE, allowNull: true, field: 'published_at' },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      authorId: { type: DataTypes.INTEGER, allowNull: false, field: "author_id" },
+      title: { type: DataTypes.STRING(160), allowNull: false },
+      slug: { type: DataTypes.STRING(180), allowNull: false, unique: true },
+      content: { type: DataTypes.TEXT("long"), allowNull: false },
+      excerpt: { type: DataTypes.STRING(280), allowNull: true },
+      coverImageUrl: { type: DataTypes.STRING(255), allowNull: true, field: "cover_image_url" },
+      status: { type: DataTypes.ENUM("draft", "published"), allowNull: false, defaultValue: "draft" },
+      publishedAt: { type: DataTypes.DATE, allowNull: true, field: "published_at" },
     },
-    { tableName: 'posts', underscored: true, paranoid: true },
+    {
+      sequelize,
+      modelName: "Post",
+      tableName: "posts",
+      paranoid: true,
+    }
   );
-
-  Post.associate = (models) => {
-    Post.belongsTo(models.User, { foreignKey: 'authorId', as: 'author' });
-    Post.belongsToMany(models.Tag, {
-      through: models.PostTag,
-      foreignKey: 'postId',
-      otherKey: 'tagId',
-      as: 'tags',
-    });
-  };
 
   return Post;
 };

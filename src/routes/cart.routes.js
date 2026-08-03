@@ -1,33 +1,15 @@
-'use strict';
+const { Router } = require("express");
+const cartController = require("../controllers/cart.controller");
+const { optionalAuthenticate } = require("../middlewares/auth.middleware");
 
-const express = require('express');
-const router = express.Router();
-const authenticate = require('../middlewares/auth.middleware');
-const authorize = require('../middlewares/rbac.middleware');
+const router = Router();
 
-/**
- * Módulo: Carrinho
- *
- * TODO (desenvolvedor júnior): implementar seguindo o padrão do módulo
- * /src/routes/auth.routes.js + /src/controllers/auth.controller.js +
- * /src/services/auth.service.js + /src/repositories/user.repository.js.
- *
- * Consulte o README, seção "Mapa de rotas" e "Regras de negócio por módulo"
- * para a lista completa de endpoints, papéis permitidos e validações.
- *
- * Rotas esperadas neste módulo:
+// Carrinho aceita tanto usuário autenticado quanto visitante (header x-session-id)
+router.use(optionalAuthenticate);
 
- *  GET    /cart                -> ver carrinho atual (authenticate, authorize('customer'))
- *  POST   /cart/items          -> adicionar item (authenticate, authorize('customer'))
- *  PATCH  /cart/items/:id      -> alterar quantidade (authenticate, authorize('customer'))
- *  DELETE /cart/items/:id      -> remover item (authenticate, authorize('customer'))
- */
-
-router.all('*', (req, res) => {
-  res.status(501).json({
-    success: false,
-    error: { message: 'Endpoint ainda não implementado: Carrinho. Ver README.' },
-  });
-});
+router.get("/", cartController.getCart);
+router.post("/items", cartController.addItem);
+router.put("/items/:id", cartController.updateItem);
+router.delete("/items/:id", cartController.removeItem);
 
 module.exports = router;

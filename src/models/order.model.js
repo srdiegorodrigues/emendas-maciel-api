@@ -1,37 +1,28 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const Order = sequelize.define(
-    'Order',
+module.exports = (sequelize) => {
+  class Order extends Model {}
+
+  Order.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      userId: { type: DataTypes.UUID, allowNull: false, field: 'user_id' },
-      orderNumber: { type: DataTypes.STRING(20), allowNull: false, unique: true, field: 'order_number' },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      userId: { type: DataTypes.INTEGER, allowNull: false, field: "user_id" },
+      storeId: { type: DataTypes.INTEGER, allowNull: false, field: "store_id" }, // MVP: 1 pedido por loja
       status: {
-        type: DataTypes.ENUM('pending', 'paid', 'shipped', 'delivered', 'cancelled'),
+        type: DataTypes.ENUM("pending", "confirmed", "processing", "shipped", "delivered", "cancelled"),
         allowNull: false,
-        defaultValue: 'pending',
+        defaultValue: "pending",
       },
       subtotal: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
-      shippingCost: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0, field: 'shipping_cost' },
+      shippingCost: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0, field: "shipping_cost" },
+      discount: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 0 },
       total: { type: DataTypes.DECIMAL(10, 2), allowNull: false },
-      shippingAddressStreet: { type: DataTypes.STRING(200), allowNull: false, field: 'shipping_address_street' },
-      shippingAddressNumber: { type: DataTypes.STRING(20), allowNull: false, field: 'shipping_address_number' },
-      shippingAddressComplement: { type: DataTypes.STRING(100), allowNull: true, field: 'shipping_address_complement' },
-      shippingAddressNeighborhood: { type: DataTypes.STRING(100), allowNull: false, field: 'shipping_address_neighborhood' },
-      shippingAddressCity: { type: DataTypes.STRING(100), allowNull: false, field: 'shipping_address_city' },
-      shippingAddressState: { type: DataTypes.STRING(2), allowNull: false, field: 'shipping_address_state' },
-      shippingAddressZipCode: { type: DataTypes.STRING(9), allowNull: false, field: 'shipping_address_zip_code' },
+      shippingAddress: { type: DataTypes.JSON, allowNull: true, field: "shipping_address" },
       notes: { type: DataTypes.TEXT, allowNull: true },
+      trackingCode: { type: DataTypes.STRING(80), allowNull: true, field: "tracking_code" },
     },
-    { tableName: 'orders', underscored: true },
+    { sequelize, modelName: "Order", tableName: "orders" }
   );
-
-  Order.associate = (models) => {
-    Order.belongsTo(models.User, { foreignKey: 'userId', as: 'user' });
-    Order.hasMany(models.OrderItem, { foreignKey: 'orderId', as: 'items' });
-    Order.hasMany(models.StockMovement, { foreignKey: 'orderId', as: 'stockMovements' });
-  };
 
   return Order;
 };

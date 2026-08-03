@@ -1,67 +1,45 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-/**
- * Model: User
- * Tabela: users
- *
- * Este model está 100% implementado como EXEMPLO de referência.
- * Use-o como molde para completar os demais models "TODO" desta pasta.
- */
-module.exports = (sequelize, DataTypes) => {
-  const User = sequelize.define(
-    'User',
+const ADDRESS_FIELDS = {
+  mobilePhone: { type: DataTypes.STRING(20), allowNull: true, field: "mobile_phone" },
+  postalCode:  { type: DataTypes.STRING(20), allowNull: true, field: "postal_code" },
+  street:      { type: DataTypes.STRING(100), allowNull: true },
+  houseNumber: { type: DataTypes.STRING(20), allowNull: true, field: "house_number" },
+  complement:  { type: DataTypes.STRING(100), allowNull: true },
+  neighborhood:{ type: DataTypes.STRING(100), allowNull: true },
+  city:        { type: DataTypes.STRING(100), allowNull: true },
+  state:       { type: DataTypes.STRING(2), allowNull: true },
+  country:     { type: DataTypes.STRING(60), allowNull: true, defaultValue: "Brasil" },
+};
+
+module.exports = (sequelize) => {
+  class User extends Model {}
+
+  User.init(
     {
-      id: {
-        type: DataTypes.UUID,
-        defaultValue: DataTypes.UUIDV4,
-        primaryKey: true,
-      },
-      name: { type: DataTypes.STRING(150), allowNull: false },
-      email: {
-        type: DataTypes.STRING(150),
-        allowNull: false,
-        unique: true,
-        validate: { isEmail: true },
-      },
-      passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: 'password_hash' },
-      phone: { type: DataTypes.STRING(20), allowNull: true },
+      id:           { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      name:         { type: DataTypes.STRING(120), allowNull: false },
+      email:        { type: DataTypes.STRING(160), allowNull: false, unique: true, validate: { isEmail: true } },
+      passwordHash: { type: DataTypes.STRING(255), allowNull: false, field: "password_hash" },
       role: {
-        type: DataTypes.ENUM('admin', 'artisan', 'customer'),
+        type: DataTypes.ENUM("admin", "artisan", "customer"),
         allowNull: false,
-        defaultValue: 'customer',
+        defaultValue: "customer",
       },
-      addressStreet: { type: DataTypes.STRING(200), allowNull: true, field: 'address_street' },
-      addressNumber: { type: DataTypes.STRING(20), allowNull: true, field: 'address_number' },
-      addressComplement: { type: DataTypes.STRING(100), allowNull: true, field: 'address_complement' },
-      addressNeighborhood: { type: DataTypes.STRING(100), allowNull: true, field: 'address_neighborhood' },
-      addressCity: { type: DataTypes.STRING(100), allowNull: true, field: 'address_city' },
-      addressState: { type: DataTypes.STRING(2), allowNull: true, field: 'address_state' },
-      addressZipCode: { type: DataTypes.STRING(9), allowNull: true, field: 'address_zip_code' },
-      isActive: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: 'is_active' },
+      phone:     { type: DataTypes.STRING(20), allowNull: true },
+      avatarUrl: { type: DataTypes.STRING(255), allowNull: true, field: "avatar_url" },
+      isActive:  { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true, field: "is_active" },
+      ...ADDRESS_FIELDS,
     },
     {
-      tableName: 'users',
-      underscored: true,
-      paranoid: true, // habilita soft delete (usa deleted_at)
-      defaultScope: {
-        attributes: { exclude: ['passwordHash'] }, // nunca retornar o hash por padrão
-      },
-      scopes: {
-        withPassword: { attributes: {} }, // use User.scope('withPassword') só no fluxo de login
-      },
-    },
+      sequelize,
+      modelName: "User",
+      tableName: "users",
+      paranoid: true,
+      defaultScope: { attributes: { exclude: ["passwordHash"] } },
+      scopes:       { withPassword: { attributes: {} } },
+    }
   );
-
-  User.associate = (models) => {
-    User.hasOne(models.Store, { foreignKey: 'userId', as: 'store' });
-    User.hasMany(models.RefreshToken, { foreignKey: 'userId', as: 'refreshTokens' });
-    User.hasOne(models.Cart, { foreignKey: 'userId', as: 'cart' });
-    User.hasMany(models.Order, { foreignKey: 'userId', as: 'orders' });
-    User.hasMany(models.Review, { foreignKey: 'userId', as: 'reviews' });
-    User.hasMany(models.Post, { foreignKey: 'authorId', as: 'posts' });
-    User.hasMany(models.Notification, { foreignKey: 'userId', as: 'notifications' });
-    User.hasMany(models.PasswordReset, { foreignKey: 'userId', as: 'passwordResets' });
-  };
 
   return User;
 };

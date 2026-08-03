@@ -1,34 +1,27 @@
-require('dotenv').config();
+const { Sequelize } = require("sequelize");
+const env = require("./env");
+const logger = require("../utils/logger");
 
-/**
- * Este arquivo é lido tanto pelo sequelize-cli (migrations/seeders)
- * quanto pelo models/index.js (conexão da aplicação).
- * Por isso ele usa `module.exports` simples, sem importar src/config/env.js.
- */
-const base = {
-  username: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  host: process.env.DB_HOST,
-  port: parseInt(process.env.DB_PORT, 10) || 3306,
-  dialect: process.env.DB_DIALECT || 'mysql',
-  logging: false,
+const sequelize = new Sequelize(env.db.name, env.db.user, env.db.password, {
+  host: env.db.host,
+  port: env.db.port,
+  dialect: "mariadb",
+  logging: env.nodeEnv === "development" ? (msg) => logger.debug(msg) : false,
   define: {
-    underscored: true, // colunas em snake_case no banco (ex: created_at)
-    timestamps: true,
+    underscored: true,
+    paranoid: false, // habilitado individualmente nos models que precisam (User, Store, Product, Post)
   },
-};
+  pool: {
+    max: 10,
+    min: 0,
+    acquire: 30_000,
+    idle: 10_000,
+  },
+});
 
-module.exports = {
-  development: { ...base, database: process.env.DB_NAME || 'emendas_maciel_dev' },
-  test: { ...base, database: (process.env.DB_NAME || 'emendas_maciel') + '_test', logging: false },
-  production: {
-    ...base,
-    dialectOptions: {
-      ssl: {
-        require: true,
-        rejectUnauthorized: false,
-      },
-    },
-  },
-};
+async function connectDatabase() {
+  await sequelize.authenticate();
+  logger.info("Conexão com o banco de dados estabelecida com sucesso.");
+}
+
+module.exports = { sequelize, connectDatabase };

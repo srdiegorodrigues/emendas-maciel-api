@@ -1,18 +1,24 @@
-'use strict';
-
-const { validationResult } = require('express-validator');
-const ApiError = require('../utils/ApiError');
+const { validationResult } = require("express-validator");
+const ApiError = require("../utils/ApiError");
 
 /**
- * Coloque depois das regras do express-validator em qualquer rota:
- *   router.post('/x', minhasRegras, validate, controller.metodo)
+ * Executa as regras do express-validator declaradas na rota e,
+ * se houver erros, encaminha um ApiError 400 padronizado.
+ *
+ * Uso: router.post("/", validators.createStore, validate, controller.create)
  */
 function validate(req, res, next) {
-  const errors = validationResult(req);
-  if (!errors.isEmpty()) {
-    return next(new ApiError(422, 'Dados inválidos', errors.array()));
+  const result = validationResult(req);
+  if (result.isEmpty()) {
+    return next();
   }
-  return next();
+
+  const details = result.array().map((err) => ({
+    field: err.path,
+    message: err.msg,
+  }));
+
+  return next(ApiError.badRequest("Dados de entrada inválidos.", details));
 }
 
 module.exports = validate;

@@ -1,26 +1,28 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const Notification = sequelize.define(
-    'Notification',
+/**
+ * Notificações persistidas em banco — equivalente ao sistema de
+ * notificações via database do Laravel (StoreReceiveNewOrder).
+ * O frontend pode fazer polling em GET /notifications para exibir alertas.
+ */
+module.exports = (sequelize) => {
+  class Notification extends Model {}
+
+  Notification.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      userId: { type: DataTypes.UUID, allowNull: false, field: 'user_id' },
-      type: {
-        type: DataTypes.ENUM('new_order', 'order_cancelled', 'low_stock', 'system'),
-        allowNull: false,
-      },
-      title: { type: DataTypes.STRING(150), allowNull: false },
-      message: { type: DataTypes.TEXT, allowNull: false },
-      referenceId: { type: DataTypes.UUID, allowNull: true, field: 'reference_id' },
-      readAt: { type: DataTypes.DATE, allowNull: true, field: 'read_at' },
+      id:     { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      userId: { type: DataTypes.INTEGER, allowNull: false, field: "user_id" }, // destinatário (artisan)
+      type:   { type: DataTypes.STRING(80), allowNull: false }, // ex.: "new_order"
+      data:   { type: DataTypes.JSON, allowNull: false },       // payload livre: { orderId, storeName, ... }
+      readAt: { type: DataTypes.DATE, allowNull: true, field: "read_at" },
     },
-    { tableName: 'notifications', underscored: true },
+    {
+      sequelize,
+      modelName: "Notification",
+      tableName: "notifications",
+      updatedAt: false,
+    }
   );
-
-  Notification.associate = (models) => {
-    Notification.belongsTo(models.User, { foreignKey: 'userId', as: 'user' });
-  };
 
   return Notification;
 };

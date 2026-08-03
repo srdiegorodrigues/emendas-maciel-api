@@ -1,33 +1,33 @@
-'use strict';
-
-const logger = require('../utils/logger');
+const ApiError = require("../utils/ApiError");
+const logger = require("../utils/logger");
+const env = require("../config/env");
 
 /**
- * Middleware de erro global. Deve ser o ÚLTIMO middleware registrado em app.js.
+ * Middleware central de erros. Converte qualquer erro lançado na
+ * aplicação (ApiError ou não) no envelope de erro padronizado,
+ * sem vazar stack trace para o cliente em produção.
  */
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
-  const statusCode = err.statusCode || 500;
-  const message = err.isOperational ? err.message : 'Erro interno do servidor';
+  let error = err;
 
-  if (!err.isOperational) {
-    logger.error(err.stack || err.message);
+  if (!(error instanceof ApiError)) {
+    logger.error(err);
+    error = ApiError.internal(
+      env.nodeEnv === "production" ? "Erro interno do servidor." : err.message
+    );
+  } else if (error.statusCode >= 500) {
+    logger.error(err);
   }
 
-  res.status(statusCode).json({
+  res.status(error.statusCode).json({
     success: false,
     error: {
-      message,
-      details: err.details || undefined,
+      code: error.code,
+      message: error.message,
+      ...(error.details ? { details: error.details } : {}),
     },
   });
 }
 
-function notFoundHandler(req, res) {
-  res.status(404).json({
-    success: false,
-    error: { message: `Rota não encontrada: ${req.method} ${req.originalUrl}` },
-  });
-}
-
-module.exports = { errorHandler, notFoundHandler };
+module.exports = errorHandler;

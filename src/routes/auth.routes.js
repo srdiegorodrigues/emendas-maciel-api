@@ -1,19 +1,16 @@
-'use strict';
+const { Router } = require("express");
+const authController = require("../controllers/auth.controller");
+const validate = require("../middlewares/validate.middleware");
+const validators = require("../validators/auth.validator");
+const { authLimiter } = require("../config/rateLimiter");
 
-const express = require('express');
-const rateLimit = require('express-rate-limit');
-const router = express.Router();
+const router = Router();
 
-const authController = require('../controllers/auth.controller');
-const validate = require('../middlewares/validate.middleware');
-const { registerRules, loginRules } = require('../validators/auth.validator');
+router.use(authLimiter); // todas as rotas de auth têm rate limit mais severo
 
-// Limite mais restrito nas rotas sensíveis de autenticação (força bruta).
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
-
-router.post('/register', authLimiter, registerRules, validate, authController.register);
-router.post('/login', authLimiter, loginRules, validate, authController.login);
-router.post('/refresh', authLimiter, authController.refresh);
-router.post('/logout', authController.logout);
+router.post("/register", validators.register, validate, authController.register);
+router.post("/login", validators.login, validate, authController.login);
+router.post("/refresh-token", validators.refreshToken, validate, authController.refreshToken);
+router.post("/logout", validators.refreshToken, validate, authController.logout);
 
 module.exports = router;

@@ -1,24 +1,16 @@
-'use strict';
+const { DataTypes, Model } = require("sequelize");
 
-module.exports = (sequelize, DataTypes) => {
-  const Cart = sequelize.define(
-    'Cart',
+module.exports = (sequelize) => {
+  class Cart extends Model {}
+  Cart.init(
     {
-      id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-      userId: { type: DataTypes.UUID, allowNull: false, unique: true, field: 'user_id' },
-      status: {
-        type: DataTypes.ENUM('open', 'converted', 'abandoned'),
-        allowNull: false,
-        defaultValue: 'open',
-      },
+      id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+      userId: { type: DataTypes.INTEGER, allowNull: true, field: "user_id" }, // nulo = carrinho de visitante
+      sessionId: { type: DataTypes.STRING(80), allowNull: true, field: "session_id" },
+      expiresAt: { type: DataTypes.DATE, allowNull: true, field: "expires_at" },
     },
-    { tableName: 'carts', underscored: true },
+    { sequelize, modelName: "Cart", tableName: "carts" }
   );
-
-  Cart.associate = (models) => {
-    Cart.belongsTo(models.User, { foreignKey: 'userId', as: 'user' });
-    Cart.hasMany(models.CartItem, { foreignKey: 'cartId', as: 'items' });
-  };
 
   return Cart;
 };

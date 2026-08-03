@@ -1,22 +1,32 @@
-'use strict';
+const app = require("./app");
+const env = require("./config/env");
+const { connectDatabase } = require("./config/database");
+const logger = require("./utils/logger");
 
-const app = require('./app');
-const env = require('./config/env');
-const { sequelize } = require('./models');
-const logger = require('./utils/logger');
-
-async function start() {
+async function bootstrap() {
   try {
-    await sequelize.authenticate();
-    logger.info('Conexão com o banco de dados estabelecida com sucesso.');
+    await connectDatabase();
 
-    app.listen(env.port, () => {
-      logger.info(`API rodando em http://localhost:${env.port}${env.apiPrefix}`);
+    const server = app.listen(env.port, () => {
+      logger.info(`Emendas de Maciel API rodando na porta ${env.port} (${env.nodeEnv})`);
+      logger.info(`Prefixo da API: ${env.apiPrefix}`);
     });
+
+    const shutdown = (signal) => {
+      logger.info(`Recebido ${signal}. Encerrando servidor...`);
+      server.close(() => {
+        logger.info("Servidor encerrado.");
+        process.exit(0);
+      });
+    };
+
+    process.on("SIGINT", () => shutdown("SIGINT"));
+    process.on("SIGTERM", () => shutdown("SIGTERM"));
   } catch (err) {
-    logger.error('Não foi possível iniciar a aplicação: ' + err.message);
+    logger.error("Falha ao iniciar a aplicação:");
+    logger.error(err);
     process.exit(1);
   }
 }
 
-start();
+bootstrap();
